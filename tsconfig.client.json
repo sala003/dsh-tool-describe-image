@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "rewriteRelativeImportExtensions": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": false,
+    "emitDeclarationOnly": true
+  },
+  // Client half declarations only: emits lib/types/client.d.ts next to the
+  // tsdown-built lib/client.js. The paths keep the client-side type graph
+  // (react, connection, ui-conversation) resolvable for declaration emission.
+  "include": ["src/client.tsx"]
+}

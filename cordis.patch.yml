@@ -1,0 +1,13 @@
+# Opt-in overlay: mounts the describe_image tool over a DSH profile. Users
+# install the package (npm i dsh-tool-describe-image), then apply this patch
+# via `dsh --profile web --patch node_modules/dsh-tool-describe-image/cordis.patch.yml`
+# or by listing it in a profile bundle's `dsh.bundle.patch`.
+#
+# The API key is NOT configured here: the plugin reads DASHSCOPE_API_KEY from
+# the environment (or config.apiKey) and fails loud at load when it is absent.
+
+- insert:
+    - id: describe-image
+      name: 'dsh-tool-describe-image'
+      config:
+        model: qwen-vl-plus

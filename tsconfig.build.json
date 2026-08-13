@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "incremental": false,
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "lib",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "rewriteRelativeImportExtensions": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "paths": {
+      "@deepseek-ai/dsh-client-connection": ["../../packages/client/connection/lib/types/index.d.ts"]
+    }
+  },
+  // Host half only: the browser half (src/client.ts) is built by tsdown into
+  // lib/client.js and type-checked through tsconfig.check.json's client paths.
+  "include": ["src/index.ts", "src/dashscope.ts", "src/rpc-contract.ts"]
+}
