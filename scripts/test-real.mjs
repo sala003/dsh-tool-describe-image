@@ -1,15 +1,20 @@
 /**
  * Real-API smoke for the describe-image plugin: reads a real image file and
- * calls DashScope qwen-vl through the same `describeImage` path the tool uses.
+ * calls the configured OpenAI-compatible vision endpoint through the same
+ * `describeImage` path the tool uses.
  *
  * Usage:
  *   node --experimental-strip-types scripts/test-real.mjs <image-path> [question]
  *
- * Requires DASHSCOPE_API_KEY in the environment (or set --api-key below).
+ * Environment:
+ *   DASHSCOPE_API_KEY   - API key (required)
+ *   DESCRIBE_IMAGE_MODEL - model id (default qwen-vl-plus)
+ *   DESCRIBE_IMAGE_BASE  - OpenAI-compatible base URL (default DashScope compatible-mode)
+ *   DESCRIBE_IMAGE_FORMAT - output format: text | html (default text)
  * Plain JS: executed by Node directly.
  */
 import { readFile } from 'node:fs/promises'
-import { describeImage, detectMediaType } from '../src/dashscope.ts'
+import { describeImage, detectMediaType } from '../src/vision-client.ts'
 
 const imagePath = process.argv[2]
 if (!imagePath) {
@@ -31,15 +36,18 @@ if (!mediaType) {
   process.exit(2)
 }
 console.log(`reading ${imagePath} (${bytes.length} bytes, ${mediaType})`)
-console.log('calling DashScope qwen-vl ...')
+const baseUrl = process.env.DESCRIBE_IMAGE_BASE ?? 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+const outputFormat = process.env.DESCRIBE_IMAGE_FORMAT === 'html' ? 'html' : 'text'
+console.log(`calling vision endpoint ${baseUrl}/chat/completions (${outputFormat}) ...`)
 
 const result = await describeImage(
   { bytes: new Uint8Array(bytes), mediaType, ...(question ? { question } : {}) },
   {
     apiKey,
     model: process.env.DESCRIBE_IMAGE_MODEL ?? 'qwen-vl-plus',
-    baseUrl: 'https://dashscope.aliyuncs.com',
+    baseUrl,
     prompt: '请详细描述这张图片的内容，包括主体、场景、文字和布局。',
+    outputFormat,
     timeoutMs: 60_000,
   },
   AbortSignal.timeout(70_000),

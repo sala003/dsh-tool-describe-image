@@ -11,6 +11,10 @@ npm-debug.log*
 # Logs
 *.log
 
+# Local debug/scratch outputs
+pet-test.txt
+tsc-out.txt
+
 # Editor / OS
 .DS_Store
 Thumbs.db

@@ -11,12 +11,10 @@
     "rewriteRelativeImportExtensions": true,
     "declaration": true,
     "declarationMap": true,
-    "sourceMap": true,
-    "paths": {
-      "@deepseek-ai/dsh-client-connection": ["../../packages/client/connection/lib/types/index.d.ts"]
-    }
+    "sourceMap": true
   },
-  // Host half only: the browser half (src/client.ts) is built by tsdown into
+  // Host half only: the browser half (src/client.tsx) is built by tsdown into
   // lib/client.js and type-checked through tsconfig.check.json's client paths.
-  "include": ["src/index.ts", "src/dashscope.ts", "src/rpc-contract.ts"]
+  // Paths inherit wholesale from tsconfig.json (both halves' type graph).
+  "include": ["src/index.ts", "src/dashscope.ts", "src/deepseek.ts", "src/rpc-contract.ts"]
 }

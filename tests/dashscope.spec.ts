@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { describeImage, detectMediaType, type DashScopeSettings } from '../src/dashscope.ts'
+import { describeImage, detectMediaType, type VisionSettings } from '../src/vision-client.ts'
 
-const settings: DashScopeSettings = {
+const settings: VisionSettings = {
   apiKey: 'sk-test',
   model: 'qwen-vl-plus',
-  baseUrl: 'https://dashscope.aliyuncs.com',
+  baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
   prompt: '请描述这张图片',
+  outputFormat: 'text',
   timeoutMs: 5000,
 }
 
@@ -38,19 +39,17 @@ describe('detectMediaType', () => {
 })
 
 describe('describeImage', () => {
-  it('sends a base64 data URL and returns the model text', async () => {
+  it('sends an OpenAI-compatible request and returns the model text', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        output: {
-          choices: [
-            {
-              message: {
-                content: [{ text: '一只戴帽子的猫' }],
-              },
+        choices: [
+          {
+            message: {
+              content: '一只戴帽子的猫',
             },
-          ],
-        },
+          },
+        ],
       }),
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -63,11 +62,13 @@ describe('describeImage', () => {
 
     expect(result).toEqual({ description: '一只戴帽子的猫', model: 'qwen-vl-plus' })
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toContain('/api/v1/services/aigc/multimodal-generation/generation')
+    expect(url).toBe('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer sk-test')
     const body = JSON.parse(init.body as string)
     expect(body.model).toBe('qwen-vl-plus')
-    expect(body.input.messages[0].content[0].image).toMatch(/^data:image\/jpeg;base64,/)
+    expect(body.messages[0].content[0]).toEqual({ type: 'text', text: '请描述这张图片' })
+    expect(body.messages[0].content[1]).toMatchObject({ type: 'image_url' })
+    expect(body.messages[0].content[1].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
     vi.unstubAllGlobals()
   })
 
@@ -75,9 +76,7 @@ describe('describeImage', () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        output: {
-          choices: [{ message: { content: [{ text: '答' }] } }],
-        },
+        choices: [{ message: { content: '答' } }],
       }),
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -89,7 +88,28 @@ describe('describeImage', () => {
     )
 
     const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string)
-    expect(body.input.messages[0].content[1].text).toContain('用户问题：图中有几行文字？')
+    expect(body.messages[0].content[0].text).toContain('用户问题：图中有几行文字？')
+    vi.unstubAllGlobals()
+  })
+
+  it('adds the HTML instruction and strips code fences in html mode', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: '```html\n<div>hi</div>\n```' } }],
+      }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await describeImage(
+      { bytes: new Uint8Array([0xff, 0xd8, 0xff]), mediaType: 'image/jpeg' },
+      { ...settings, outputFormat: 'html' },
+      new AbortController().signal,
+    )
+
+    expect(result.description).toBe('<div>hi</div>')
+    const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string)
+    expect(body.messages[0].content[0].text).toContain('自包含的 HTML 页面')
     vi.unstubAllGlobals()
   })
 
@@ -105,14 +125,14 @@ describe('describeImage', () => {
       { bytes: new Uint8Array([0xff, 0xd8, 0xff]), mediaType: 'image/jpeg' },
       settings,
       new AbortController().signal,
-    )).rejects.toThrow('DashScope request failed: HTTP 401')
+    )).rejects.toThrow('Vision request failed: HTTP 401')
     vi.unstubAllGlobals()
   })
 
   it('throws when the payload carries no text', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ output: { choices: [] } }),
+      json: async () => ({ choices: [] }),
     })
     vi.stubGlobal('fetch', fetchMock)
 
@@ -120,7 +140,7 @@ describe('describeImage', () => {
       { bytes: new Uint8Array([0xff, 0xd8, 0xff]), mediaType: 'image/jpeg' },
       settings,
       new AbortController().signal,
-    )).rejects.toThrow('DashScope response carried no text content')
+    )).rejects.toThrow('Vision response carried no text content')
     vi.unstubAllGlobals()
   })
 })

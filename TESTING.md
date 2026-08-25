@@ -24,7 +24,7 @@ pnpm exec tsc --noEmit -p plugins/dsh-tool-describe-image/tsconfig.json
 ```
 
 **预期**：无输出，退出码 0。
-**检查范围**：`src/index.ts`（工具 + RPC）、`src/client.ts`（浏览器半区）、`src/dashscope.ts`、`src/rpc-contract.ts`。
+**检查范围**：`src/index.ts`（工具 + RPC）、`src/client.ts`（浏览器半区）、`src/dashscope.ts`、`src/deepseek.ts`（余额查询）、`src/rpc-contract.ts`。
 
 ### 1.2 Host 构建（生成 lib/）
 
@@ -75,23 +75,23 @@ node load-test.mjs
 
 ## 第 2 层：单元测试（不联网）
 
-### 2.1 vitest 单测（9 个用例）
+### 2.1 vitest 单测（dashscope + balance 共 20 个用例）
 
 ```powershell
 cd D:\deepseek-harness
 pnpm exec vitest run --config plugins/dsh-tool-describe-image/vitest.config.ts
 ```
 
-**预期**：
+**预期**（`pet-engine.spec.ts` 是未提交的 WIP，随机表情 + 时间参数未调稳，可先忽略该 spec）：
 
 ```
-Test Files  1 passed (1)
-Tests       9 passed (9)
+Test Files  2 passed (2)
+Tests       20 passed (20)
 ```
 
-覆盖：`detectMediaType`（PNG/JPEG/WebP/GIF 魔数 + 拒绝未知字节）和 `describeImage`（正常请求、question 拼接、非 2xx 抛错、空响应抛错）。
+覆盖：`detectMediaType`（PNG/JPEG/WebP/GIF 魔数 + 拒绝未知字节）、`describeImage`（正常请求、question 拼接、非 2xx 抛错、空响应抛错）、`parseBalanceResponse`（标准载荷、缺字段容错、坏项跳过、非法载荷抛错）、`checkDeepSeekBalance`（GET 路径/Bearer 头、尾斜杠归一、非 2xx 抛错、空 key 抛错）、`resolveDeepSeekBaseUrl`。
 
-### 2.2 纯逻辑冒烟（5 项，Node 直跑）
+### 2.2 纯逻辑冒烟（9 项，Node 直跑）
 
 ```powershell
 pnpm exec node --experimental-strip-types plugins/dsh-tool-describe-image/scripts/smoke.mjs
@@ -103,8 +103,12 @@ pnpm exec node --experimental-strip-types plugins/dsh-tool-describe-image/script
 detectMediaType: OK
 describeImage happy path: OK
 describeImage question: OK
+describeImage html mode: OK
 describeImage non-2xx: OK
 describeImage empty payload: OK
+parseBalanceResponse: OK
+checkDeepSeekBalance happy path: OK
+checkDeepSeekBalance non-2xx: OK
 ALL SMOKE CHECKS PASSED
 ```
 
@@ -144,6 +148,24 @@ pnpm exec node --experimental-strip-types plugins/dsh-tool-describe-image/script
 | `unsupported image bytes` | 图片不是 PNG/JPEG/WebP/GIF（本插件按字节检测，不信任扩展名） |
 | `DashScope request failed: HTTP 401` | key 无效或未开通模型服务 |
 | `DashScope request failed: HTTP 400 ...` | 模型名错误、图片过大或参数不合法 |
+
+### 3.3 真实 DeepSeek 余额查询（可选）
+
+```powershell
+$env:DEEPSEEK_API_KEY = "sk-你的DeepSeek key"
+cd D:\deepseek-harness
+pnpm exec node --experimental-strip-types plugins/dsh-tool-describe-image/scripts/test-balance.mjs
+```
+
+**预期**：先后打印 `is_available` 与各币种余额（total / granted / topped-up），最后 `BALANCE CHECK PASSED`。
+
+**常见错误**：
+
+| 输出 | 原因 |
+| --- | --- |
+| `DEEPSEEK_API_KEY is not set` | key 未设置，先设环境变量 |
+| `DeepSeek balance check failed: HTTP 401` | key 无效 |
+| `DeepSeek balance check failed: HTTP 402/403` | 账户欠费被停 / 无权限 |
 
 ---
 

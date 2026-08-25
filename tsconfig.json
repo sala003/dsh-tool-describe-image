@@ -28,6 +28,9 @@
       "@deepseek-ai/dsh-brand": ["../../packages/util/brand/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-sandbox": ["../../packages/sandbox/sandbox/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-invariants": ["../../packages/runtime-diagnostics/invariants/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-credentials": ["../../packages/credentials/credentials/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-settings": ["../../packages/settings/settings/lib/types/index.d.ts"],
+      "@deepseek-ai/dsh-host-webserver": ["../../packages/host/webserver/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-client-connection": ["../../packages/client/connection/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-client-connection/client": ["../../packages/client/connection/lib/types/client/index.d.ts"],
       "@deepseek-ai/dsh-client-runtime/client": ["../../packages/client/runtime/lib/types/client/index.d.ts"],
@@ -35,8 +38,10 @@
       "@deepseek-ai/dsh-client-ui-conversation": ["../../packages/client/ui-conversation/lib/types/index.d.ts"],
       "@deepseek-ai/dsh-client-ui-conversation/client": ["../../packages/client/ui-conversation/lib/types/client/index.d.ts"],
       "@deepseek-ai/dsh-client-locale/client": ["../../packages/client/locale/lib/types/client/index.d.ts"],
+      "@deepseek-ai/dsh-client-ui-layout/client": ["../../packages/client/ui-layout/lib/types/client/index.d.ts"],
       "react": ["../../node_modules/.pnpm/@types+react@18.3.31/node_modules/@types/react/index.d.ts"],
       "react/*": ["../../node_modules/.pnpm/@types+react@18.3.31/node_modules/@types/react/*.d.ts"],
+      "react-dom": ["../../node_modules/.pnpm/@types+react-dom@18.3.7_@types+react@18.3.31/node_modules/@types/react-dom/index.d.ts"],
     }
   },
   "include": ["src"]
